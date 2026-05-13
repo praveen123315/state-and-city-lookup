@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>GSTIN Lookup — State · City · Address</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0c0f;--bg2:#111417;--bg3:#181c20;--bg4:#1e2329;
+  --border:#2a2f38;--border2:#353c47;
+  --green:#00d68f;--green2:#00b37a;--green-dim:rgba(0,214,143,.08);--green-dim2:rgba(0,214,143,.18);
+  --text:#e8eaed;--text2:#9aa0ab;--text3:#5c636e;
+  --amber:#f0a500;--amber-dim:rgba(240,165,0,.1);
+  --red:#e05555;--red-dim:rgba(224,85,85,.1);
+  --blue:#4d9fff;--blue-dim:rgba(77,159,255,.1);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,.1);
+  --radius:8px;--radius2:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif}
+body{overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.22;pointer-events:none;z-index:0}
+.page{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:1.75rem 1.5rem 4rem}
+
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.75rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-icon{width:42px;height:42px;background:var(--green-dim2);border:1px solid rgba(0,214,143,.4);border-radius:var(--radius);display:flex;align-items:center;justify-content:center}
+.brand-icon svg{width:20px;height:20px;stroke:var(--green)}
+h1{font-size:1.1rem;font-weight:600;color:var(--text)}
+.brand-sub{font-size:.72rem;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;color:var(--green);font-family:'IBM Plex Mono',monospace;background:var(--green-dim);border:1px solid rgba(0,214,143,.2);padding:3px 10px;border-radius:100px}
+.dot{width:5px;height:5px;background:var(--green);border-radius:50%;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* priority row */
+.priority-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:1.5rem}
+.pc{border-radius:var(--radius);padding:.85rem 1rem;border:1px solid;display:flex;align-items:center;gap:10px}
+.pc.p1{background:rgba(0,214,143,.05);border-color:rgba(0,214,143,.3)}
+.pc.p2{background:rgba(77,159,255,.05);border-color:rgba(77,159,255,.25)}
+.pc.p3{background:rgba(255,255,255,.02);border-color:var(--border2)}
+.pc-n{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:600;font-family:'IBM Plex Mono',monospace;flex-shrink:0}
+.p1 .pc-n{background:rgba(0,214,143,.15);color:var(--green)}
+.p2 .pc-n{background:rgba(77,159,255,.15);color:var(--blue)}
+.p3 .pc-n{background:var(--bg3);color:var(--text3)}
+.pc-title{font-size:.82rem;font-weight:600}
+.p1 .pc-title{color:var(--green)}
+.p2 .pc-title{color:var(--blue)}
+.p3 .pc-title{color:var(--text2)}
+.pc-sub{font-size:.67rem;color:var(--text3);margin-top:2px}
+.pc-tag{margin-left:auto;font-size:.6rem;padding:2px 7px;border-radius:100px;font-family:'IBM Plex Mono',monospace;font-weight:600;white-space:nowrap}
+.p1 .pc-tag{background:var(--green-dim);color:var(--green)}
+.p2 .pc-tag{background:var(--blue-dim);color:var(--blue)}
+.p3 .pc-tag{background:var(--bg3);color:var(--text3)}
+
+/* upload */
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--radius2);padding:2.5rem 2rem;text-align:center;cursor:pointer;position:relative;transition:all .2s;background:var(--bg2);margin-bottom:.75rem}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--green);background:var(--green-dim)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.up-icon{width:52px;height:52px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius2);margin:0 auto .9rem;display:flex;align-items:center;justify-content:center}
+.up-icon svg{width:24px;height:24px;stroke:var(--text2)}
+.upload-zone h2{font-size:.95rem;font-weight:500;margin-bottom:.3rem}
+.upload-zone p{font-size:.77rem;color:var(--text3)}
+.accent{color:var(--green)}
+.file-pill{display:flex;align-items:center;gap:10px;background:var(--green-dim);border:1px solid rgba(0,214,143,.2);border-radius:var(--radius);padding:.65rem 1rem;margin-bottom:1.25rem}
+.file-pill svg{width:16px;height:16px;stroke:var(--green);flex-shrink:0}
+.file-pill span{font-size:.8rem;color:var(--green);font-family:'IBM Plex Mono',monospace}
+.fp-rm{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;line-height:1}
+.fp-rm:hover{color:var(--red)}
+
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:1.25rem}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.75rem 1rem}
+.sc .sl{font-size:.62rem;color:var(--text3);font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem}
+.sc .sv{font-size:1.4rem;font-weight:600;font-family:'IBM Plex Mono',monospace}
+.sc.cg .sv{color:var(--green)}
+.sc.cb .sv{color:var(--blue)}
+.sc.ca .sv{color:var(--amber)}
+.sc.cr .sv{color:var(--red)}
+.sc .sv{color:var(--text)}
+
+/* settings */
+.settings-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.65rem 1rem;margin-bottom:1.25rem;font-size:.75rem;color:var(--text2)}
+.settings-bar select,.settings-bar input[type=number]{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:4px 8px;font-size:.75rem;font-family:'IBM Plex Mono',monospace}
+.settings-bar select:focus,.settings-bar input:focus{outline:none;border-color:var(--green)}
+.vsep{width:1px;height:22px;background:var(--border);flex-shrink:0}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);font-size:.82rem;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text);transition:all .15s;font-family:'IBM Plex Sans',sans-serif}
+.btn:hover{background:var(--bg4);border-color:var(--text3)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn svg{width:14px;height:14px;stroke:currentColor}
+.btn-go{background:var(--green);border-color:var(--green2);color:#001a0f;font-weight:600}
+.btn-go:hover{background:var(--green2)}
+.btn-stop{background:var(--red-dim);border-color:var(--red);color:var(--red)}
+.btn-stop:hover{background:var(--red);color:#fff}
+.btn-dl{background:var(--blue-dim);border-color:var(--blue);color:var(--blue)}
+.btn-dl:hover{background:var(--blue);color:#fff}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.25rem;align-items:center}
+
+/* progress */
+.prog-wrap{margin-bottom:1.25rem}
+.prog-top{display:flex;justify-content:space-between;margin-bottom:.4rem}
+.prog-lbl{font-size:.75rem;color:var(--text2);font-family:'IBM Plex Mono',monospace}
+.prog-pct{font-size:.75rem;color:var(--green);font-family:'IBM Plex Mono',monospace;font-weight:600}
+.prog-bg{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--green2),var(--green));border-radius:3px;transition:width .4s;width:0%}
+.prog-sub{font-size:.68rem;color:var(--text3);margin-top:.35rem;font-family:'IBM Plex Mono',monospace}
+
+/* log */
+.log-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.65rem .9rem;max-height:96px;overflow-y:auto;margin-bottom:1.25rem;font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--text2);line-height:1.6}
+.ll.ok{color:var(--green)}
+.ll.err{color:var(--red)}
+.ll.warn{color:var(--amber)}
+.ll.info{color:var(--blue)}
+
+/* table */
+.tbl-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);overflow:hidden}
+.tbl-top{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1.1rem;border-bottom:1px solid var(--border)}
+.tbl-title{font-size:.85rem;font-weight:500}
+.tbl-meta{font-size:.7rem;color:var(--text3);font-family:'IBM Plex Mono',monospace}
+.tbl-scroll{overflow-x:auto;max-height:460px;overflow-y:auto}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:0;z-index:2;background:var(--bg3);padding:.6rem .8rem;text-align:left;font-size:.6rem;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--border2);white-space:nowrap;font-family:'IBM Plex Mono',monospace}
+thead th.cs{color:var(--green);background:#0c1812}
+thead th.cc{color:var(--blue);background:#0c1320}
+thead th.ca{color:var(--text2)}
+tbody tr{border-bottom:1px solid var(--border)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover td{background:rgba(255,255,255,.015)}
+tbody td{padding:.55rem .8rem;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:.72rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+tbody td.cs{color:var(--green);font-weight:500;background:rgba(0,214,143,.025)}
+tbody td.cc{color:var(--blue);font-weight:500;background:rgba(77,159,255,.025)}
+tbody td.ca{color:var(--text2);max-width:260px;white-space:normal;line-height:1.4;font-size:.68rem}
+.sbadge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:100px;font-size:.6rem;font-weight:600;font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+.sbadge.found{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,214,143,.2)}
+.sbadge.partial{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(77,159,255,.2)}
+.sbadge.sonly{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(240,165,0,.2)}
+.sbadge.err{background:var(--red-dim);color:var(--red);border:1px solid rgba(224,85,85,.2)}
+.sbadge.pending{background:var(--bg3);color:var(--text3);border:1px solid var(--border)}
+.sbadge.proc{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(167,139,250,.2)}
+.empty-msg{padding:3.5rem 1rem;text-align:center;color:var(--text3);font-size:.82rem}
+.hidden{display:none!important}
+.fade{animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+footer{margin-top:2.5rem;border-top:1px solid var(--border);padding-top:1rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+footer p{font-size:.65rem;color:var(--text3);font-family:'IBM Plex Mono',monospace}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">
+      <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
+    </div>
+    <div>
+      <h1>GSTIN Address Lookup</h1>
+      <div class="brand-sub">state · city · address — live from gst.gov.in</div>
+    </div>
+  </div>
+  <div class="pill"><div class="dot"></div>Public Registry</div>
+</header>
+
+<!-- priority -->
+<div class="priority-row">
+  <div class="pc p1">
+    <div class="pc-n">1</div>
+    <div><div class="pc-title">State</div><div class="pc-sub">Always 100% filled from GSTIN state code — guaranteed even offline</div></div>
+    <div class="pc-tag">GUARANTEED</div>
+  </div>
+  <div class="pc p2">
+    <div class="pc-n">2</div>
+    <div><div class="pc-title">City</div><div class="pc-sub">Portal city → district → locality → state capital fallback</div></div>
+    <div class="pc-tag">HIGH PRIORITY</div>
+  </div>
+  <div class="pc p3">
+    <div class="pc-n">3</div>
+    <div><div class="pc-title">Address</div><div class="pc-sub">Full registered address from GST portal when available</div></div>
+    <div class="pc-tag">SECONDARY</div>
+  </div>
+</div>
+
+<!-- upload -->
+<div class="upload-zone" id="dropZone">
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv"/>
+  <div class="up-icon"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg></div>
+  <h2>Drop your Excel file here</h2>
+  <p>Supports <span class="accent">.xlsx · .xls · .csv</span> — auto-detects GSTIN column</p>
+</div>
+<div class="file-pill hidden" id="filePill">
+  <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+  <span id="fName">file.xlsx</span>
+  <span id="fRows" style="color:var(--text3);font-size:.72rem;margin-left:4px"></span>
+  <button class="fp-rm" id="rmBtn">&#x2715;</button>
+</div>
+
+<!-- stats -->
+<div class="stats-row hidden fade" id="statsRow">
+  <div class="sc"><div class="sl">Total Rows</div><div class="sv" id="sTotal">0</div></div>
+  <div class="sc cg"><div class="sl">State ✓</div><div class="sv" id="sState">0</div></div>
+  <div class="sc cb"><div class="sl">City ✓</div><div class="sv" id="sCity">0</div></div>
+  <div class="sc ca"><div class="sl">State Capital ↩</div><div class="sv" id="sFallback">0</div></div>
+  <div class="sc cr"><div class="sl">Errors</div><div class="sv" id="sErr">0</div></div>
+</div>
+
+<!-- settings -->
+<div class="settings-bar hidden fade" id="settingsBar">
+  <span>GSTIN column:</span>
+  <select id="colSel" style="max-width:200px"></select>
+  <div class="vsep"></div>
+  <span>Delay:</span>
+  <input type="number" id="delayIn" value="700" min="200" max="3000" step="100" style="width:64px"/>
+  <span style="font-size:.7rem;color:var(--text3)">ms between requests</span>
+  <div class="vsep"></div>
+  <span>CORS Proxy:</span>
+  <select id="proxySel">
+    <option value="corsproxy">corsproxy.io</option>
+    <option value="allorigins">allorigins.win</option>
+    <option value="thingproxy">thingproxy.io</option>
+  </select>
+  <div class="vsep"></div>
+  <span style="color:var(--text3);font-size:.7rem">City marked with * = inferred from state capital</span>
+</div>
+
+<!-- buttons -->
+<div class="btn-row hidden fade" id="btnRow">
+  <button class="btn btn-go" id="startBtn" onclick="startLookup()">
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/></svg>
+    Start Lookup
+  </button>
+  <button class="btn btn-stop hidden" id="stopBtn" onclick="stopLookup()">
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+    Pause
+  </button>
+  <button class="btn btn-dl hidden" id="dlBtn" onclick="downloadExcel()">
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+    Download Excel
+  </button>
+  <button class="btn" onclick="resetApp()">
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+    Reset
+  </button>
+</div>
+
+<!-- progress -->
+<div class="prog-wrap hidden fade" id="progWrap">
+  <div class="prog-top">
+    <span class="prog-lbl" id="progLbl">Processing…</span>
+    <span class="prog-pct" id="progPct">0%</span>
+  </div>
+  <div class="prog-bg"><div class="prog-fill" id="progFill"></div></div>
+  <div class="prog-sub" id="progSub">Initialising…</div>
+</div>
+
+<!-- log -->
+<div class="log-box hidden fade" id="logBox"></div>
+
+<!-- table -->
+<div class="tbl-card fade">
+  <div class="tbl-top">
+    <div class="tbl-title">Results</div>
+    <div class="tbl-meta" id="tblMeta">Upload a file to begin</div>
+  </div>
+  <div class="tbl-scroll">
+    <table>
+      <thead><tr id="tHead"></tr></thead>
+      <tbody id="tBody"><tr><td colspan="10" class="empty-msg">Upload an Excel file to get started</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  <p>State: always from GSTIN code · City priority: portal city → district → locality → state capital</p>
+  <p>Source: services.gst.gov.in/services/api/commonapi/v1/companydetails/{gstin}</p>
+</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const STATE_MAP = {
+  '01':'Jammu & Kashmir','02':'Himachal Pradesh','03':'Punjab','04':'Chandigarh',
+  '05':'Uttarakhand','06':'Haryana','07':'Delhi','08':'Rajasthan','09':'Uttar Pradesh',
+  '10':'Bihar','11':'Sikkim','12':'Arunachal Pradesh','13':'Nagaland','14':'Manipur',
+  '15':'Mizoram','16':'Tripura','17':'Meghalaya','18':'Assam','19':'West Bengal',
+  '20':'Jharkhand','21':'Odisha','22':'Chhattisgarh','23':'Madhya Pradesh',
+  '24':'Gujarat','25':'Daman & Diu','26':'Dadra & Nagar Haveli','27':'Maharashtra',
+  '28':'Andhra Pradesh','29':'Karnataka','30':'Goa','31':'Lakshadweep','32':'Kerala',
+  '33':'Tamil Nadu','34':'Puducherry','35':'Andaman & Nicobar Islands','36':'Telangana',
+  '37':'Andhra Pradesh (New)','38':'Ladakh','97':'Other Territory','99':'Centre Jurisdiction'
+};
+
+// State capital defaults — used ONLY when portal gives no city at all
+const STATE_CAPITAL = {
+  'Jammu & Kashmir':'Srinagar','Himachal Pradesh':'Shimla','Punjab':'Chandigarh',
+  'Chandigarh':'Chandigarh','Uttarakhand':'Dehradun','Haryana':'Gurugram','Delhi':'New Delhi',
+  'Rajasthan':'Jaipur','Uttar Pradesh':'Lucknow','Bihar':'Patna','Sikkim':'Gangtok',
+  'Arunachal Pradesh':'Itanagar','Nagaland':'Kohima','Manipur':'Imphal','Mizoram':'Aizawl',
+  'Tripura':'Agartala','Meghalaya':'Shillong','Assam':'Guwahati','West Bengal':'Kolkata',
+  'Jharkhand':'Ranchi','Odisha':'Bhubaneswar','Chhattisgarh':'Raipur','Madhya Pradesh':'Bhopal',
+  'Gujarat':'Ahmedabad','Daman & Diu':'Daman','Dadra & Nagar Haveli':'Silvassa',
+  'Maharashtra':'Mumbai','Andhra Pradesh':'Vijayawada','Karnataka':'Bengaluru','Goa':'Panaji',
+  'Lakshadweep':'Kavaratti','Kerala':'Thiruvananthapuram','Tamil Nadu':'Chennai',
+  'Puducherry':'Pondicherry','Andaman & Nicobar Islands':'Port Blair','Telangana':'Hyderabad',
+  'Andhra Pradesh (New)':'Amaravati','Ladakh':'Leh'
+};
+
+let fd=null, results=[], running=false, halt=false, cursor=0;
+let cnt={state:0,city:0,fallback:0,err:0};
+
+// ── GSTIN code → state (100% guaranteed) ───────────────────
+function stateFromCode(gstin){
+  const c=String(gstin||'').trim().substring(0,2).padStart(2,'0');
+  return STATE_MAP[c]||('State-'+c);
+}
+
+// ── CORS proxy ─────────────────────────────────────────────
+function proxyFetch(url){
+  const p=document.getElementById('proxySel').value;
+  let pUrl,mode='raw';
+  if(p==='allorigins'){pUrl=`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;mode='ao';}
+  else if(p==='thingproxy'){pUrl=`https://thingproxy.freeboard.io/fetch/${url}`;}
+  else{pUrl=`https://corsproxy.io/?${encodeURIComponent(url)}`;}
+  return fetch(pUrl,{signal:AbortSignal.timeout(13000)}).then(r=>{
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    if(mode==='ao')return r.json().then(w=>{if(!w.contents)throw new Error('Empty');return JSON.parse(w.contents);});
+    return r.text().then(t=>{if(!t.trim())throw new Error('Empty');return JSON.parse(t);});
+  });
+}
+
+// ── Parse city with 4-level fallback ──────────────────────
+// Level 1: city field | Level 2: district | Level 3: locality | Level 4: parse stj string
+function extractCity(data){
+  const d=data.data||data||{};
+  const a=d.pradr?.addr||d.pradr||{};
+  const cityRaw=[a.city,a.dst,a.loc].find(v=>v&&String(v).trim().length>1);
+  if(cityRaw)return titleCase(String(cityRaw).trim());
+  // try parsing State Jurisdiction string e.g. "RANGE-3, WARD-7, MUMBAI-I"
+  const stj=String(d.stj||'');
+  if(stj){
+    const segs=stj.split(',').map(s=>s.trim()).filter(Boolean);
+    for(let i=segs.length-1;i>=0;i--){
+      const s=segs[i].replace(/-[IVX\d]+$/,'').trim();
+      if(s.length>2&&!/^\d/.test(s)&&!/range|ward|circle|division|unit|commissionerate/i.test(s))
+        return titleCase(s);
+    }
+  }
+  return '';
+}
+
+function extractState(data,fallback){
+  const d=data.data||data||{};
+  const a=d.pradr?.addr||d.pradr||{};
+  return clean(a.stcd||'')||fallback;
+}
+
+function extractAddress(data){
+  const d=data.data||data||{};
+  const a=d.pradr?.addr||d.pradr||{};
+  return [a.bno,a.flno?'Fl.'+a.flno:'',a.bnm,a.st,a.loc,a.dst,a.stcd,a.pncd?'PIN-'+a.pncd:'']
+    .filter(x=>x&&String(x).trim()).map(x=>clean(x)).join(', ');
+}
+
+function clean(s){return String(s||'').trim().replace(/\s+/g,' ');}
+function titleCase(s){return s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());}
+
+// ── Main lookup ────────────────────────────────────────────
+const GST_ENDPOINT='https://services.gst.gov.in/services/api/commonapi/v1/companydetails/';
+
+async function lookupGSTIN(gstin){
+  const stCode=stateFromCode(gstin);  // always available
+
+  if(!gstin||gstin.length<15){
+    return{state:stCode,city:STATE_CAPITAL[stCode]||'',address:'',source:'code',citySource:'capital'};
+  }
+
+  // Attempt 1 — GST portal
+  let data1=null;
+  try{ data1=await proxyFetch(GST_ENDPOINT+gstin.toUpperCase()); }catch(e){}
+
+  if(data1){
+    const state=extractState(data1,stCode);
+    const city=extractCity(data1);
+    const address=extractAddress(data1);
+    if(city){
+      return{state,city,address,source:'portal',citySource:'portal'};
+    }
+    if(state||address){
+      // portal responded but no city — use capital fallback
+      const cap=STATE_CAPITAL[state]||STATE_CAPITAL[stCode]||'';
+      return{state,city:cap?(cap+'*'):'',address,source:'portal',citySource:cap?'capital':''};
+    }
+  }
+
+  // Attempt 2 — e-invoice portal
+  let data2=null;
+  try{
+    data2=await proxyFetch(`https://einvoice1.gst.gov.in/Others/GSTINSearch?gstin=${gstin.toUpperCase()}`);
+  }catch(e){}
+
+  if(data2){
+    const state=extractState(data2,stCode);
+    const city=extractCity(data2);
+    const address=extractAddress(data2);
+    if(state||city){
+      const cap=STATE_CAPITAL[state||stCode]||'';
+      return{state:state||stCode,city:city||(cap?cap+'*':''),address,source:'einvoice',citySource:city?'portal':(cap?'capital':'')};
+    }
+  }
+
+  // Fallback — state from code, city from capital
+  const cap=STATE_CAPITAL[stCode]||'';
+  return{state:stCode,city:cap?(cap+'*'):'',address:'',source:'code',citySource:cap?'capital':''};
+}
+
+// ── File load ──────────────────────────────────────────────
+const dz=document.getElementById('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+document.getElementById('fileInput').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
+document.getElementById('rmBtn').addEventListener('click',resetApp);
+
+function loadFile(file){
+  new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onload=e=>res(e.target.result);
+    fr.onerror=rej;
+    fr.readAsArrayBuffer(file);
+  }).then(buf=>{
+    const wb=XLSX.read(buf,{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    if(rows.length<2){alert('File appears empty.');return;}
+    const headers=rows[0].map(x=>String(x||''));
+    const dataRows=rows.slice(1).filter(r=>r.some(c=>String(c||'').trim()));
+    let gIdx=headers.findIndex(h=>/gstin/i.test(h));
+    if(gIdx<0)gIdx=headers.findIndex(h=>/gst|tin/i.test(h));
+    if(gIdx<0)gIdx=0;
+
+    fd={headers,rows:dataRows,gstColIdx:gIdx,fileName:file.name.replace(/\.[^.]+$/,'')};
+    results=dataRows.map((r,i)=>({_idx:i,...Object.fromEntries(headers.map((h,j)=>[h,r[j]])),_state:'',_city:'',_address:'',_source:'',_citySource:'',_status:'pending'}));
+    cnt={state:0,city:0,fallback:0,err:0};cursor=0;
+
+    const sel=document.getElementById('colSel');
+    sel.innerHTML=headers.map((h,i)=>`<option value="${i}"${i===gIdx?' selected':''}>${h||(col+(i+1))}</option>`).join('');
+
+    document.getElementById('filePill').classList.remove('hidden');
+    document.getElementById('fName').textContent=file.name;
+    document.getElementById('fRows').textContent='· '+dataRows.length+' rows';
+    document.getElementById('sTotal').textContent=dataRows.length;
+    show('statsRow');show('settingsBar');show('btnRow');
+    updateStats();buildTable();
+  }).catch(e=>alert('Error: '+e.message));
+}
+
+// ── Runner ─────────────────────────────────────────────────
+async function startLookup(){
+  if(!fd)return;
+  running=true;halt=false;
+  const gIdx=parseInt(document.getElementById('colSel').value);
+  const delay=parseInt(document.getElementById('delayIn').value)||700;
+  const total=fd.rows.length;
+  document.getElementById('startBtn').classList.add('hidden');
+  document.getElementById('stopBtn').classList.remove('hidden');
+  document.getElementById('dlBtn').classList.remove('hidden');
+  show('progWrap');show('logBox');
+
+  for(let i=cursor;i<total;i++){
+    if(halt){cursor=i;break;}
+    const gstin=String(fd.rows[i][gIdx]||'').trim().toUpperCase();
+    results[i]._status='proc';updateRow(i);
+    setProgress(i,total,gstin||'row '+(i+1));
+    try{
+      const r=await lookupGSTIN(gstin);
+      results[i]._state=r.state||'';
+      results[i]._city=r.city||'';
+      results[i]._address=r.address||'';
+      results[i]._source=r.source||'';
+      results[i]._citySource=r.citySource||'';
+      const hasCity=r.city&&!r.city.endsWith('*');
+      const cityInferred=r.city&&r.city.endsWith('*');
+      if(r.source==='portal'&&hasCity){results[i]._status='found';cnt.state++;cnt.city++;addLog(`✓ [${i+1}] ${gstin} → ${r.state} · ${r.city}`,'ok');}
+      else if(r.source==='einvoice'&&hasCity){results[i]._status='found';cnt.state++;cnt.city++;addLog(`✓ [${i+1}] ${gstin} → ${r.state} · ${r.city} (einvoice)`,'ok');}
+      else if(r.source==='portal'&&!r.city){results[i]._status='partial';cnt.state++;addLog(`◑ [${i+1}] ${gstin} → ${r.state} · no city in response`,'warn');}
+      else if(cityInferred){results[i]._status='sonly';cnt.state++;cnt.fallback++;addLog(`▲ [${i+1}] ${gstin} → ${r.state} · ${r.city} (capital fallback)`,'warn');}
+      else{results[i]._status='sonly';cnt.state++;addLog(`▲ [${i+1}] ${gstin} → ${r.state} only`,'warn');}
+    }catch(e){
+      const sc=stateFromCode(gstin);
+      results[i]._state=sc;results[i]._city=(STATE_CAPITAL[sc]||'')+'*';
+      results[i]._status='err';cnt.err++;
+      addLog(`✗ [${i+1}] ${gstin} → ${e.message}`,'err');
+    }
+    updateStats();updateRow(i);
+    if(i<total-1&&!halt)await sleep(delay);
+  }
+  if(!halt){
+    cursor=total;
+    document.getElementById('progFill').style.width='100%';
+    document.getElementById('progPct').textContent='100%';
+    document.getElementById('progLbl').textContent='Complete ✓';
+    document.getElementById('progSub').textContent=`${cnt.city} cities from portal · ${cnt.fallback} state capitals used · ${cnt.err} errors`;
+    addLog(`━━ Done — ${cnt.state} states filled · ${cnt.city} cities from portal · ${cnt.fallback} capitals fallback`,'info');
+  }
+  document.getElementById('stopBtn').classList.add('hidden');
+  document.getElementById('startBtn').textContent=halt?'Resume':'Done ✓';
+  document.getElementById('startBtn').classList.remove('hidden');
+  running=false;
+}
+
+function stopLookup(){halt=true;addLog('⏸ Paused — click Resume to continue','warn');}
+
+function setProgress(i,total,lbl){
+  const p=Math.round(i/total*100);
+  document.getElementById('progFill').style.width=p+'%';
+  document.getElementById('progPct').textContent=p+'%';
+  document.getElementById('progLbl').textContent=`Row ${i+1} of ${total}`;
+  document.getElementById('progSub').textContent='GSTIN: '+lbl;
+}
+
+// ── Table ──────────────────────────────────────────────────
+function buildTable(){
+  if(!fd)return;
+  const gIdx=parseInt(document.getElementById('colSel').value);
+  const {headers}=fd;
+  const otherIdx=headers.map((_,i)=>i).filter(i=>i!==gIdx).slice(0,3);
+  document.getElementById('tHead').innerHTML=[
+    '<th>GSTIN</th>',
+    ...otherIdx.map(i=>`<th>${esc(headers[i])}</th>`),
+    '<th>Status</th>',
+    '<th class="cs">State ★</th>',
+    '<th class="cc">City ★</th>',
+    '<th class="ca">Address</th>',
+    '<th>Source</th>'
+  ].join('');
+  const tbody=document.getElementById('tBody');tbody.innerHTML='';
+  const n=Math.min(results.length,400);
+  for(let i=0;i<n;i++){const tr=document.createElement('tr');tr.id='r'+i;tbody.appendChild(tr);updateRow(i);}
+  document.getElementById('tblMeta').textContent=
+    results.length>400?`Showing 400 of ${results.length} rows — download for full data`:`${results.length} rows`;
+}
+
+function updateRow(i){
+  const tr=document.getElementById('r'+i);
+  if(!tr||!fd)return;
+  const gIdx=parseInt(document.getElementById('colSel').value);
+  const {headers}=fd;
+  const r=results[i];
+  const g=String(fd.rows[i][gIdx]||'');
+  const otherIdx=headers.map((_,j)=>j).filter(j=>j!==gIdx).slice(0,3);
+  const others=otherIdx.map(j=>`<td title="${esc(r[headers[j]]||'')}">${esc(String(r[headers[j]]||'').substring(0,22))}</td>`).join('');
+  const badges={
+    found:`<span class="sbadge found">● FULL DATA</span>`,
+    partial:`<span class="sbadge partial">◑ PARTIAL</span>`,
+    sonly:`<span class="sbadge sonly">▲ CODE</span>`,
+    err:`<span class="sbadge err">✗ ERROR</span>`,
+    pending:`<span class="sbadge pending">· PENDING</span>`,
+    proc:`<span class="sbadge proc">⟳ …</span>`
+  };
+  const cityDisplay=r._city
+    ?(r._city.endsWith('*')?`<span title="Inferred — state capital used" style="opacity:.75">${esc(r._city)}</span>`:esc(r._city))
+    :'<span style="color:var(--text3)">—</span>';
+  const stateDisplay=r._state||'<span style="color:var(--text3)">—</span>';
+  tr.innerHTML=`
+    <td style="color:var(--green);font-weight:500">${esc(g)}</td>
+    ${others}
+    <td>${badges[r._status]||''}</td>
+    <td class="cs">${stateDisplay}</td>
+    <td class="cc">${cityDisplay}</td>
+    <td class="ca" title="${esc(r._address)}">${esc(r._address.substring(0,55))||'<span style="color:var(--text3)">—</span>'}</td>
+    <td style="color:var(--text3);font-size:.65rem">${r._source||''}</td>
+  `;
+}
+
+function updateStats(){
+  const processed=results.filter(r=>r._status!=='pending'&&r._status!=='proc').length;
+  document.getElementById('sState').textContent=results.filter(r=>r._state&&r._status!=='pending'&&r._status!=='proc').length;
+  document.getElementById('sCity').textContent=results.filter(r=>r._city&&!r._city.endsWith('*')&&r._status!=='pending'&&r._status!=='proc').length;
+  document.getElementById('sFallback').textContent=results.filter(r=>r._city&&r._city.endsWith('*')).length;
+  document.getElementById('sErr').textContent=cnt.err;
+}
+
+// ── Download ───────────────────────────────────────────────
+function downloadExcel(){
+  if(!fd||!results.length)return;
+  const{headers,fileName}=fd;
+  const outH=[...headers,'State','City','Address','Data Source'];
+  const data=[outH,...results.map(r=>[
+    ...headers.map(h=>r[h]??''),
+    r._state,
+    r._city.replace(/\*$/,''),  // strip inferred marker from downloaded file
+    r._address,
+    r._source
+  ])];
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=outH.map(h=>({wch:Math.min(Math.max(String(h).length+4,12),42)}));
+  XLSX.utils.book_append_sheet(wb,ws,'GSTIN Lookup');
+  XLSX.writeFile(wb,`${fileName}_state_city.xlsx`);
+}
+
+// ── Reset ──────────────────────────────────────────────────
+function resetApp(){
+  fd=null;results=[];running=false;halt=false;cursor=0;cnt={state:0,city:0,fallback:0,err:0};
+  document.getElementById('fileInput').value='';
+  document.getElementById('filePill').classList.add('hidden');
+  hide('statsRow');hide('settingsBar');hide('btnRow');hide('progWrap');hide('logBox');
+  document.getElementById('startBtn').textContent='Start Lookup';
+  document.getElementById('startBtn').classList.remove('hidden');
+  document.getElementById('dlBtn').classList.add('hidden');
+  document.getElementById('stopBtn').classList.add('hidden');
+  document.getElementById('logBox').innerHTML='';
+  document.getElementById('tHead').innerHTML='';
+  document.getElementById('tBody').innerHTML='<tr><td colspan="10" class="empty-msg">Upload an Excel file to get started</td></tr>';
+  document.getElementById('tblMeta').textContent='Upload a file to begin';
+}
+
+function show(id){document.getElementById(id).classList.remove('hidden');}
+function hide(id){document.getElementById(id).classList.add('hidden');}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function ts(){return new Date().toTimeString().split(' ')[0];}
+function addLog(msg,cls=''){const b=document.getElementById('logBox');const d=document.createElement('div');d.className='ll '+cls;d.textContent=ts()+' '+msg;b.appendChild(d);b.scrollTop=b.scrollHeight;}
+</script>
+</body>
+</html>
